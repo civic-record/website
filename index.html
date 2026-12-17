@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Civic Record</title>
+<meta name="description" content="Civic Record keeps the evidence that a person really reviewed each AI-assisted decision in public services: an open-source decision log, resident explanations and draft ATRS records.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23162a45'/%3E%3Cpath d='M22.4 9.6A9 9 0 1 0 22.4 22.4' fill='none' stroke='white' stroke-width='2.6'/%3E%3Cpath d='M12 13h14M12 16h14' stroke='white' stroke-width='2'/%3E%3Cpath d='M12 19h14' stroke='%23c8553d' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:light;
+  --paper:#fbfaf7;--paper2:#f3f1ec;--white:#fff;
+  --ink:#14202e;--body:#3a4654;--mute:#6b7480;
+  --rule:#d9d5cc;--rule2:#e8e5de;
+  --navy:#162a45;--navy2:#21395c;
+  --red:#c8553d;
+  --serif:"Newsreader",Georgia,"Times New Roman",serif;
+  --sans:"IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:88px}
+body{margin:0;background:var(--paper);color:var(--body);font:400 17px/1.65 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{color:var(--ink);margin:0}
+h1,h2{font-family:var(--serif);font-weight:500;letter-spacing:-.015em}
+h1{font-size:clamp(40px,5.4vw,68px);line-height:1.04}
+h2{font-size:clamp(30px,3.4vw,44px);line-height:1.1}
+h3{font:600 18px/1.35 var(--sans)}
+p{margin:0 0 1em;max-width:62ch}
+a{color:var(--navy)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(5vw,20px)}
+.eyebrow{font:500 12.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);display:block;margin-bottom:22px}
+.eyebrow b{color:var(--red);font-weight:500}
+section{padding-block:clamp(64px,9vw,120px);border-top:1px solid var(--rule)}
+
+/* notice bar */
+.notice{background:var(--navy);color:#c9d3e0;font-size:13.5px}
+.notice .wrap{display:flex;justify-content:space-between;gap:16px;padding-block:9px}
+.notice a{color:#fff;text-underline-offset:3px}
+@media(max-width:700px){.notice span:first-child{display:none}}
+
+/* header */
+header{position:sticky;top:0;z-index:10;background:rgba(251,250,247,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+header .wrap{display:flex;align-items:center;gap:40px;height:76px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.brand svg{flex:none;display:block}
+.brand .word{font:600 22px/1 var(--serif);letter-spacing:-.01em}
+nav{display:flex;gap:30px;font-size:15px;margin-left:auto}
+nav a{color:var(--body);text-decoration:none}
+nav a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+@media(max-width:900px){nav{display:none}header .wrap{justify-content:space-between}}
+
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;background:var(--navy);color:#fff;text-decoration:none;font:500 15.5px/1 var(--sans);border:1px solid var(--navy)}
+.btn:hover{background:var(--navy2)}
+.btn.line{background:transparent;color:var(--navy)}
+.btn.line:hover{background:var(--white)}
+.btn .arr{transition:transform .2s}
+.btn:hover .arr{transform:translateX(3px)}
+.btn.sm{min-height:40px;padding:0 16px;font-size:14.5px}
+a:focus-visible,.btn:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+
+/* hero */
+.hero{padding-block:clamp(56px,8vw,104px) clamp(64px,8vw,112px);border-top:0}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(40px,6vw,96px);align-items:center}
+.hero h1 em{font-style:italic;color:var(--navy)}
+.lead{font-size:clamp(18px,1.5vw,20px);line-height:1.6;color:var(--body);margin-top:28px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:40px;padding-top:22px;border-top:1px solid var(--rule);font-size:14.5px;color:var(--mute)}
+.facts span::before{content:"";display:inline-block;width:6px;height:6px;background:var(--red);margin-right:10px;vertical-align:2px}
+@media(max-width:960px){.hero-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* the record (printed document look) */
+.doc{background:var(--white);border:1px solid var(--rule);box-shadow:0 1px 0 var(--rule2),0 24px 48px -28px rgba(20,32,46,.28);font-size:14.5px;position:relative}
+.doc-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px;padding:18px 24px;border-bottom:2px solid var(--ink)}
+.doc-head strong{white-space:nowrap;font:600 17px var(--serif);color:var(--ink)}
+.doc-head span{font:12.5px var(--mono);color:var(--mute)}
+.doc dl{margin:0}
+.doc .row{display:grid;grid-template-columns:118px minmax(0,1fr);gap:16px;padding:14px 24px;border-bottom:1px solid var(--rule2)}
+.doc dt{font:500 11.5px/1.5 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--mute);padding-top:2px}
+.doc dd{margin:0;color:var(--ink)}
+.doc .was{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--red)}
+.doc .now{font-weight:600}
+.doc q{display:block;margin-top:6px;font:italic 400 15.5px/1.5 var(--serif);color:var(--body);quotes:"\201C" "\201D"}
+.doc-foot{display:flex;justify-content:space-between;gap:12px;padding:12px 24px;background:var(--paper2);font:12px var(--mono);color:var(--mute)}
+.doc-foot .ok{color:#2f6b4f}
+.stamp{position:absolute;right:-16px;top:-18px;transform:rotate(-8deg);border:2px solid var(--red);color:var(--red);font:600 11px/1 var(--mono);letter-spacing:.12em;padding:7px 10px;text-transform:uppercase;background:#fff;box-shadow:0 2px 6px rgba(20,32,46,.12)}
+.caption{font-size:13px;color:var(--mute);margin-top:12px}
+@media(max-width:520px){.doc .row{grid-template-columns:minmax(0,1fr);gap:4px}.stamp{display:none}}
+
+/* split layout: sticky title left, content right */
+.split{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:clamp(32px,6vw,96px)}
+.split > div:first-child{align-self:start;position:sticky;top:110px}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}.split > div:first-child{position:static}}
+.intro{margin-top:20px;color:var(--body)}
+
+/* policy */
+.policy blockquote{margin:0 0 48px;padding-left:28px;border-left:2px solid var(--red);font:400 clamp(21px,2vw,26px)/1.45 var(--serif);color:var(--ink)}
+.policy cite{display:block;margin-top:14px;font:400 14px var(--sans);font-style:normal;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+th{text-align:left;font:500 11.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:0 16px 12px 0;border-bottom:2px solid var(--ink)}
+td{padding:20px 16px 20px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+td:first-child{font:500 14px var(--mono);color:var(--navy);white-space:nowrap;width:110px}
+td strong{display:block;color:var(--ink);font-weight:600;margin-bottom:4px}
+@media(max-width:620px){table,tbody,tr,td{display:block}thead{display:none}td{border:0;padding:0}tr{padding:18px 0;border-bottom:1px solid var(--rule)}td:first-child{margin-bottom:6px}}
+
+/* capabilities */
+.caps{counter-reset:c;border-top:2px solid var(--ink)}
+.cap{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1.3fr);gap:24px;padding:28px 0;border-bottom:1px solid var(--rule)}
+.cap::before{counter-increment:c;content:counter(c,decimal-leading-zero);font:500 14px var(--mono);color:var(--red);padding-top:3px}
+.cap p{margin:0;color:var(--body)}
+@media(max-width:720px){.cap{grid-template-columns:44px minmax(0,1fr)}.cap p{grid-column:2}}
+
+/* audiences */
+.tone{background:var(--paper2)}
+.aud{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,5vw,72px);margin-top:56px}
+.aud > div{border-top:2px solid var(--ink);padding-top:24px}
+.aud .who{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
+.aud h3{font:500 27px/1.2 var(--serif);margin-bottom:12px}
+.aud ul{list-style:none;margin:24px 0 0;padding:0}
+.aud li{padding:12px 0 12px 26px;border-top:1px solid var(--rule);position:relative}
+.aud li::before{content:"";position:absolute;left:0;top:23px;width:12px;height:1.5px;background:var(--red)}
+@media(max-width:820px){.aud{grid-template-columns:minmax(0,1fr)}}
+
+/* open source */
+pre{margin:0;background:var(--white);border:1px solid var(--rule);padding:24px 26px;font:13.5px/1.75 var(--mono);color:var(--ink);overflow-x:auto}
+pre .k{color:var(--navy);font-weight:500}pre .s{color:#8a4b2f}pre .c{color:var(--mute)}
+.code-cap{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--mute);padding:10px 2px 0}
+.specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:56px;border-top:2px solid var(--ink)}
+.specs > div{padding:24px 24px 8px 0}
+.specs > div + div{padding-left:24px;border-left:1px solid var(--rule)}
+.specs p{font-size:15.5px}
+@media(max-width:820px){.specs{grid-template-columns:minmax(0,1fr)}.specs > div + div{padding-left:0;border-left:0;border-top:1px solid var(--rule)}}
+
+/* partner */
+.partner{background:var(--navy);color:#c9d3e0;border-top:0}
+.partner h2{color:#fff;max-width:18ch}
+.partner .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:end}
+.partner p{font-size:18px}
+.partner .btn{background:#fff;color:var(--navy);border-color:#fff}
+.partner .btn:hover{background:#e9edf3}
+.partner .btn.line{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.partner .btn.line:hover{border-color:#fff;background:transparent}
+.partner ol{margin:0;padding:0;list-style:none;border-top:1px solid rgba(255,255,255,.25)}
+.partner li{padding:14px 0;border-bottom:1px solid rgba(255,255,255,.18);display:grid;grid-template-columns:40px minmax(0,1fr);font-size:16px}
+.partner li span{font:500 13px var(--mono);color:#e8917f;padding-top:3px}
+@media(max-width:900px){.partner .grid{grid-template-columns:minmax(0,1fr)}}
+
+/* footer */
+footer{background:var(--paper);padding:56px 0 40px;font-size:14px;color:var(--mute)}
+.foot{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:40px;padding-bottom:40px;border-bottom:1px solid var(--rule)}
+.foot h4{margin:0 0 12px;font:500 11.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.foot a{display:block;color:var(--body);text-decoration:none;margin-bottom:6px}
+.foot a:hover{text-decoration:underline}
+.foot .brand{display:flex}
+.legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;padding-top:24px}
+@media(max-width:720px){.foot{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="notice"><div class="wrap">
+  <span>Open-source software for UK public services</span>
+  <span>Design partner programme open for 2027 · <a href="#partner">Find out more</a></span>
+</div></div>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Civic Record home">
+      <svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" fill="#162a45"/>
+        <path d="M22.4 9.6A9 9 0 1 0 22.4 22.4" fill="none" stroke="#fff" stroke-width="2.6"/>
+        <path d="M12 13h14M12 16h14" stroke="#fff" stroke-width="2"/>
+        <path d="M12 19h14" stroke="#c8553d" stroke-width="2"/>
+      </svg>
+      <span class="word">Civic Record</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="#policy">Policy context</a>
+      <a href="#product">Product</a>
+      <a href="#who">Who it's for</a>
+      <a href="#open">Open source &amp; security</a>
+    </nav>
+    <a class="btn sm" href="#partner">Contact us</a>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Accountable AI in public services</span>
+      <h1>The record that shows a person <em>really</em> made the decision.</h1>
+      <p class="lead">Councils and their suppliers now use AI to triage repairs, draft assessments and answer residents. Civic Record keeps the evidence that a named officer reviewed each AI-assisted decision, explains it to the resident in plain English, and gives them a route to put it right.</p>
+      <div class="cta">
+        <a class="btn" href="#partner">Become a design partner <span class="arr" aria-hidden="true">→</span></a>
+        <a class="btn line" href="https://github.com/civic-record">Read the code</a>
+      </div>
+      <div class="facts"><span>Open source (MIT)</span><span>Self-hosted</span><span>Built for UK public services</span></div>
+    </div>
+
+    <figure style="margin:0">
+      <div class="doc" role="img" aria-label="Example decision record HR-1002: AI suggested routine repair; the triage officer changed it to emergency with a reason; the resident was sent a letter.">
+        <div class="doc-head"><strong>Decision record</strong><span>HR-1002 · Housing repairs</span></div>
+        <div class="stamp">Human reviewed</div>
+        <dl>
+          <div class="row"><dt>AI suggestion</dt><dd><span class="was">Routine: attend within 20 working days</span><br><span style="font-size:13px;color:var(--mute)">Triage model v3</span></dd></div>
+          <div class="row"><dt>Decision</dt><dd><span class="now">Emergency: inspect within 24 hours</span>
+            <q>A child with asthma sleeps in the affected room, so the mould is a health hazard, not a routine repair.</q></dd></div>
+          <div class="row"><dt>Reviewed by</dt><dd>Repairs Triage Officer · 95 seconds</dd></div>
+          <div class="row"><dt>Resident</dt><dd>Letter sent: AI was used, a person decided, how to ask for a second look</dd></div>
+        </dl>
+        <div class="doc-foot"><span>Record #1002 · chained to #1001</span><span class="ok">● Integrity verified</span></div>
+      </div>
+      <figcaption class="caption">Illustrative record. All data is fictional.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="policy" id="policy">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow"><b>01</b> &nbsp;Policy context</span>
+      <h2>The rules now expect evidence, not assurances.</h2>
+    </div>
+    <div>
+      <blockquote>“Whenever AI plays a material part in an important public service decision people should know that it was used, get an explanation they can understand about how it was used and reach someone who can put a mistake right.”
+        <cite>Hope for Britain, the government's ten-year plan (CP 1734), December 2026, p. 39</cite>
+      </blockquote>
+      <table>
+        <thead><tr><th>Date</th><th>Development</th></tr></thead>
+        <tbody>
+          <tr><td>Feb 2026</td><td><strong>New rules on automated decisions</strong>The Data (Use and Access) Act 2025 allows more automated decisions, with safeguards: tell the person, let them challenge it, and give them a human.</td></tr>
+          <tr><td>Dec 2026</td><td><strong>“Meaningful” human review</strong>The ICO's guidance says rubber-stamping doesn't count. Organisations should record what the reviewer saw, what they decided and why.</td></tr>
+          <tr><td>ATRS</td><td><strong>Algorithmic Transparency Recording Standard</strong>Mandatory across central government and encouraged for councils. Most records are still written by hand, after the fact.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="product">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow"><b>02</b> &nbsp;Product</span>
+      <h2>A thin layer around the AI step you already run.</h2>
+      <p class="intro">Civic Record is a small library that wraps the AI step in an existing product. It doesn't replace the system, and it doesn't take the resident's data out of it.</p>
+    </div>
+    <div class="caps">
+      <div class="cap"><h3>Log every AI suggestion</h3><p>Model, prompt version, input reference and output, recorded as it happens.</p></div>
+      <div class="cap"><h3>Record the human decision</h3><p>A named person accepts, edits or rejects. Any change needs a one-line reason in plain English.</p></div>
+      <div class="cap"><h3>Explain it to the resident</h3><p>A plain-English letter, written from the record, with a route to ask for a second look.</p></div>
+      <div class="cap"><h3>Detect rubber-stamping</h3><p>Override rates by service and reviewer. Decisions made in seconds are flagged for oversight.</p></div>
+      <div class="cap"><h3>Draft the ATRS record</h3><p>A transparency record drafted from real numbers, ready for an officer to complete and publish.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="tone" id="who">
+  <div class="wrap">
+    <span class="eyebrow"><b>03</b> &nbsp;Who it's for</span>
+    <h2 style="max-width:20ch">One answer for the supplier and the council.</h2>
+    <div class="aud">
+      <div>
+        <div class="who">Technology suppliers</div>
+        <h3>Suppliers of AI to councils</h3>
+        <p>Social care notes, contact-centre agents, repairs triage, planning tools.</p>
+        <ul>
+          <li>Answer “how do you show human review?” once, for every council customer</li>
+          <li>Drop-in library under the MIT licence, with no new data processor</li>
+          <li>Integration and support available</li>
+        </ul>
+      </div>
+      <div>
+        <div class="who">Local government</div>
+        <h3>Councils and public bodies</h3>
+        <p>Digital, data and information governance teams running AI pilots.</p>
+        <ul>
+          <li>Evidence for DPIAs, complaints and audit</li>
+          <li>Resident explanations that match what actually happened</li>
+          <li>ATRS records without starting from a blank page</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="open">
+  <div class="wrap">
+    <div class="split" style="align-items:center">
+      <div style="position:static">
+        <span class="eyebrow"><b>04</b> &nbsp;Open source &amp; security</span>
+        <h2>Open to inspection, line by line.</h2>
+        <p class="intro">Anyone can read the code, run it on their own infrastructure and check exactly what it records. The log is append-only and hash-chained, so any later edit is detectable.</p>
+        <p>Python today, with no dependencies beyond the standard library. TypeScript is next.</p>
+      </div>
+      <div>
+<pre><code><span class="k">log</span> = DecisionLog(<span class="s">"repairs.db"</span>)
+
+<span class="k">did</span> = log.suggest(case_ref=<span class="s">"HR-1002"</span>,
+                  service=<span class="s">"Housing repairs"</span>,
+                  model_fn=triage_model,
+                  prompt_version=<span class="s">"triage-v3"</span>)
+
+log.review(did, reviewer=<span class="s">"J. Smith"</span>,
+           role=<span class="s">"Repairs Triage Officer"</span>,
+           action=<span class="s">"edit"</span>,
+           final_decision=<span class="s">"Emergency: 24 hours"</span>,
+           reason=<span class="s">"Child with asthma in the room."</span>)
+
+<span class="c"># plain-English letter for the resident</span>
+print(resident_letter(log.get(did), ...))</code></pre>
+        <div class="code-cap"><span>example.py</span><a href="https://github.com/civic-record">github.com/civic-record</a></div>
+      </div>
+    </div>
+
+    <div class="specs">
+      <div><h3>Your data stays with you</h3><p>Self-hosted by the council or supplier. The log stores a reference to the case, not a copy of the resident's personal data.</p></div>
+      <div><h3>Reviewed before every release</h3><p>Every change is tested automatically, scanned for secrets and vulnerable dependencies, and approved by a second reviewer.</p></div>
+      <div><h3>Responsible disclosure</h3><p>Email <a href="mailto:contact@civicrecord.co.uk">contact@civicrecord.co.uk</a> or use private reporting on GitHub. We reply within two working days.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="partner" id="partner">
+  <div class="wrap grid">
+    <div>
+      <span class="eyebrow" style="color:#9fb0c6"><b style="color:#e8917f">05</b> &nbsp;Design partners</span>
+      <h2>We're looking for two or three design partners.</h2>
+      <p style="margin-top:24px">We're an early, independent team, asking for feedback rather than selling. If you run or supply an AI service in local government, we'll fit Civic Record to it free of charge and write up what we learn together.</p>
+      <div class="cta">
+        <a class="btn" href="mailto:contact@civicrecord.co.uk">contact@civicrecord.co.uk <span class="arr" aria-hidden="true">→</span></a>
+        <a class="btn line" href="https://github.com/civic-record">GitHub</a>
+      </div>
+    </div>
+    <ol>
+      <li><span>01</span>A short call about the AI service you run or supply</li>
+      <li><span>02</span>We fit Civic Record to one workflow, at no cost</li>
+      <li><span>03</span>You review the records, letters and oversight reports</li>
+      <li><span>04</span>We publish what we learned, with your approval</li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="#top" style="margin-bottom:14px" aria-label="Civic Record home">
+          <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#162a45"/><path d="M22.4 9.6A9 9 0 1 0 22.4 22.4" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M12 13h14M12 16h14" stroke="#fff" stroke-width="2"/><path d="M12 19h14" stroke="#c8553d" stroke-width="2"/></svg>
+          <span class="word" style="font-size:19px">Civic Record</span>
+        </a>
+        <p style="max-width:36ch">Open-source decision records for AI-assisted public services.</p>
+      </div>
+      <div><h4>Product</h4><a href="#product">How it works</a><a href="#who">Who it's for</a><a href="#open">Security</a></div>
+      <div><h4>Contact</h4><a href="mailto:contact@civicrecord.co.uk">contact@civicrecord.co.uk</a><a href="mailto:contact@civicrecord.co.uk">contact@civicrecord.co.uk</a><a href="https://github.com/civic-record">GitHub</a></div>
+    </div>
+    <div class="legal">
+      <span>© 2026 Civic Record · United Kingdom</span>
+      <span>Not legal advice. Civic Record helps record evidence; responsibility for each decision stays with the organisation making it.</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
